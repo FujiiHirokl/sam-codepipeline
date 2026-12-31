@@ -1,0 +1,125 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: users API
+
+Parameters:
+  LogLevel:
+    Type: String
+    Default: INFO
+    AllowedValues: [DEBUG, INFO, WARN, ERROR]
+  LogRetentionDays:
+    Type: Number
+    Default: 30
+    AllowedValues: [1, 3, 5, 7, 14, 30, 60, 90, 180, 365]
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Architectures: [arm64]
+    MemorySize: 256
+    Timeout: 10
+    CodeUri: .
+    # パイプラインの CloudFormation 実行ロールは、境界のないロールを作れない（pipeline/README.md の「権限」参照）
+    PermissionsBoundary: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/sam-pipeline-boundary
+    Environment:
+      Variables:
+        LOG_LEVEL: !Ref LogLevel
+        NODE_OPTIONS: --enable-source-maps
+
+Resources:
+  Api:
+    Type: AWS::Serverless::HttpApi
+
+  ListUsersFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: list-users.handler
+      LoggingConfig:
+        LogGroup: !Ref ListUsersFunctionLogs
+        LogFormat: JSON
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /users
+            Method: GET
+    Metadata:
+      # TypeScript を esbuild でバンドル（sam build が実行する）
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints: [src/handlers/list-users.ts]
+        Target: es2022
+        Minify: true
+        Sourcemap: true
+
+  ListUsersFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      RetentionInDays: !Ref LogRetentionDays
+
+  GetUserFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: get-user.handler
+      LoggingConfig:
+        LogGroup: !Ref GetUserFunctionLogs
+        LogFormat: JSON
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /users/{id}
+            Method: GET
+    Metadata:
+      # TypeScript を esbuild でバンドル（sam build が実行する）
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints: [src/handlers/get-user.ts]
+        Target: es2022
+        Minify: true
+        Sourcemap: true
+
+  GetUserFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      RetentionInDays: !Ref LogRetentionDays
+
+  HealthFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: health.handler
+      LoggingConfig:
+        LogGroup: !Ref HealthFunctionLogs
+        LogFormat: JSON
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /health
+            Method: GET
+    Metadata:
+      # TypeScript を esbuild でバンドル（sam build が実行する）
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints: [src/handlers/health.ts]
+        Target: es2022
+        Minify: true
+        Sourcemap: true
+
+  HealthFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      RetentionInDays: !Ref LogRetentionDays
+
+Outputs:
+  ApiUrl:
+    Value: !Sub https://${Api}.execute-api.${AWS::Region}.amazonaws.com

@@ -1,0 +1,26 @@
+{
+  "name": "sam-app-pipeline",
+  "private": true,
+  "type": "module",
+  "description": "SAM アプリの CodePipeline（サービス × ブランチ、変更セット確認つき）",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "synth": "cdk synth",
+    "diff": "cdk diff",
+    "deploy:pipeline": "cdk deploy SamPipelines",
+    "deploy:target": "cdk deploy"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-codepipeline": "^3.1194.0",
+    "@aws-sdk/client-sns": "^3.1194.0",
+    "@types/node": "^22.20.8",
+    "aws-cdk": "^2.1151.0",
+    "aws-cdk-lib": "^2.279.0",
+    "constructs": "^10.8.1",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,2 @@
+# CodeBuild の bash で動かすので、Windows でも LF でチェックアウトする
+*.sh text eol=lf

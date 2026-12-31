@@ -1,0 +1,65 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: orders API
+
+Parameters:
+  LogLevel:
+    Type: String
+    Default: INFO
+    AllowedValues: [DEBUG, INFO, WARN, ERROR]
+  LogRetentionDays:
+    Type: Number
+    Default: 30
+    AllowedValues: [1, 3, 5, 7, 14, 30, 60, 90, 180, 365]
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Architectures: [arm64]
+    MemorySize: 256
+    Timeout: 10
+    CodeUri: .
+    # パイプラインの CloudFormation 実行ロールは、境界のないロールを作れない（pipeline/README.md の「権限」参照）
+    PermissionsBoundary: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/sam-pipeline-boundary
+    Environment:
+      Variables:
+        LOG_LEVEL: !Ref LogLevel
+        NODE_OPTIONS: --enable-source-maps
+
+Resources:
+  Api:
+    Type: AWS::Serverless::HttpApi
+
+  ListOrdersFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: list-orders.handler
+      LoggingConfig:
+        LogGroup: !Ref ListOrdersFunctionLogs
+        LogFormat: JSON
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /orders
+            Method: GET
+    Metadata:
+      # TypeScript を esbuild でバンドル（sam build が実行する）
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints: [src/handlers/list-orders.ts]
+        Target: es2022
+        Minify: true
+        Sourcemap: true
+
+  ListOrdersFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      RetentionInDays: !Ref LogRetentionDays
+
+Outputs:
+  ApiUrl:
+    Value: !Sub https://${Api}.execute-api.${AWS::Region}.amazonaws.com
