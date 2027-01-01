@@ -75,7 +75,9 @@ pipeline/
 | ---------------------- | --------------------------------------------------------------------------------- |
 | サービス（API）を追加   | `services/users` をコピーして `services/<name>` を作り、`config.services` に追加 → 4（スタック名パターンが増えるため）と 5 |
 | 既存サービスに関数を追加 | `src/handlers/<name>.ts` を作り、template.yaml に関数（`Handler: <name>.handler`、`EntryPoints: [src/handlers/<name>.ts]`）を追加。パイプラインの変更は不要 |
-| ビルド前の処理を変える | `services[].preBuildCommands`（省略時は npm ci / typecheck / test）                 |
+| ビルド前の処理を変える | `services[].preBuildCommands`（省略時は npm ci / typecheck / test）。リポジトリのルートで実行されるので、`npm test --prefix services/<name>` のように場所も指定する |
+| Node.js 以外のアプリを載せる | `config.runtimeVersions` を使う言語に変え（例: `{ python: '3.13' }`）、`services[].preBuildCommands` も書き換える → 5 |
+| SQS や S3 なども作る   | `config.deployTarget.cloudFormationExecutionManagedPolicies` に必要なポリシーを足す → 4 |
 | ブランチを追加         | `config.branches` に追加 → 5                                                      |
 | デプロイ先を追加       | `targets` に追加 → 新しいアカウントなら 4、その後 5                                |
 | 本番を承認制にする     | デプロイ先に `requireApproval: true`（承認待ちは `config.notifications` に通知。`approvalEmails` は CodePipeline 標準の英語の通知） |
