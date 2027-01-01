@@ -106,7 +106,7 @@ pipeline/
 実行ロールは関数用のロールを作るため IAM 権限を持つ。そのままだと「強いロールを作って Lambda に渡す」ことで
 何でもできてしまう（承認のない dev では、develop に push できる人が実質管理者になる）。そこで次を強制する。
 
-- テンプレートが作るロールには権限の境界 `sam-pipeline-boundary`（IAM・Organizations・Account の操作と、`cdk bootstrap` のロールの引き受けを禁止）が必須。
+- テンプレートが作るロールには権限の境界 `sam-pipeline-boundary`（IAM・Organizations・Account・CloudFormation の操作と、`cdk bootstrap` のロールの引き受けを禁止）が必須。
   境界のないロールの作成・変更、境界の削除・書き換えは拒否される
 - Lambda などに渡せる（PassRole）のは、このリポジトリのスタックが作ったロール（`<service>-*`）だけ
 - パイプラインのロール（`sam-pipeline-*`）と IAM ユーザー・グループは作成・変更できない

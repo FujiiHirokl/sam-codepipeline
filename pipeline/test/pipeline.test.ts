@@ -436,7 +436,7 @@ describe('DeployTargetStack', () => {
         Statement: Match.arrayWith([
           Match.objectLike({
             Effect: 'Deny',
-            Action: ['iam:*', 'organizations:*', 'account:*'],
+            Action: ['iam:*', 'organizations:*', 'account:*', 'cloudformation:*'],
           }),
           // cdk bootstrap のロールを経由して境界を抜けられないようにする
           Match.objectLike({

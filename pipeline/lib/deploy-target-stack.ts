@@ -177,7 +177,7 @@ export class DeployTargetStack extends Stack {
    *
    * 実行ロールは SAM の関数用ロールを作るために IAM 権限が必要だが、そのままだと
    * 「強い権限のロールを作って Lambda に渡す」ことで何でもできてしまう（承認のない dev では特に問題）。
-   * - テンプレートが作る／変更するロールには権限の境界（IAM・Organizations と、cdk bootstrap のロールの引き受けを禁止）を必須にする
+   * - テンプレートが作る／変更するロールには権限の境界（IAM・Organizations・CloudFormation と、cdk bootstrap のロールの引き受けを禁止）を必須にする
    * - Lambda などに渡せるロールは、このリポジトリのスタックが作ったもの（`<service>-*`）だけ
    * - 境界そのもの・パイプラインのロール・IAM ユーザーとグループは触らせない
    */
@@ -190,7 +190,8 @@ export class DeployTargetStack extends Stack {
         new iam.PolicyStatement({
           sid: 'DenyIdentityAndAccount',
           effect: iam.Effect.DENY,
-          actions: ['iam:*', 'organizations:*', 'account:*'],
+          // CloudFormation は、既存スタックに付いた強いサービスロールを PassRole なしで使えるので禁止する
+          actions: ['iam:*', 'organizations:*', 'account:*', 'cloudformation:*'],
           resources: ['*'],
         }),
         // cdk bootstrap のロールは同じアカウントから引き受けられ、管理者権限でのデプロイに使えるので、
